@@ -112,8 +112,11 @@ func (r *TeamRecruitingProfile) AIResetPoints() {
 func (r *TeamRecruitingProfile) SubtractScoutingPoints(attr string) {
 	if r.WeeklyScoutingPoints > 0 && attr != "Potential" {
 		r.WeeklyScoutingPoints--
-	} else {
+	} else if r.WeeklyScoutingPoints >= 3 {
 		r.WeeklyScoutingPoints -= 3
+	}
+	if r.WeeklyScoutingPoints > 100 {
+		r.WeeklyScoutingPoints = 0
 	}
 }
 
