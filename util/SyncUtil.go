@@ -181,6 +181,9 @@ func GetRegionMap() map[string]string {
 }
 
 func GetStateKey(key string) string {
+	if len(key) <= 2 {
+		return key
+	}
 	stateMap := map[string]string{
 		"Alaska":               "AK",
 		"California":           "CA",
@@ -235,6 +238,9 @@ func GetStateKey(key string) string {
 		"New Hampshire":        "NH",
 		"Rhode Island":         "RI",
 		"Vermont":              "VT",
+		"Manila":               "MAN",
+		"American Samoa":       "AS",
+		"Guam":                 "GM",
 	}
 	return stateMap[key]
 }

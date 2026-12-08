@@ -12,6 +12,7 @@ import (
 
 	"github.com/CalebRose/SimNBA/dbprovider"
 	"github.com/CalebRose/SimNBA/firebase"
+	fb "github.com/CalebRose/SimNBA/firebase"
 	fbsvc "github.com/CalebRose/SimNBA/firebase"
 	"github.com/CalebRose/SimNBA/repository"
 	"github.com/CalebRose/SimNBA/structs"
@@ -75,6 +76,8 @@ func SyncRecruiting() {
 	recruitProfilePointsMap := make(map[string]float64)
 	teamRecruitingProfiles := GetTeamRecruitingProfilesForRecruitSync()
 	teamMap := make(map[string]*structs.TeamRecruitingProfile)
+	pendingAwards := []PendingAchievement{}
+
 	for i := 0; i < len(teamRecruitingProfiles); i++ {
 		teamMap[strconv.Itoa(int(teamRecruitingProfiles[i].ID))] = &teamRecruitingProfiles[i]
 		recruitProfilePointsMap[teamRecruitingProfiles[i].TeamAbbr] = 0.0
@@ -200,6 +203,40 @@ func SyncRecruiting() {
 									})
 								}
 							}()
+
+							if recruit.Stars > 5 && recruitTeamProfile.IsUserTeam {
+								pAchievement := PendingAchievement{
+									username: recruitTeamProfile.Recruiter,
+									award: fb.AchievementAward{
+										AchievementTypeID: 116,
+										TeamID:            int64(recruitTeamProfile.TeamID),
+										SeasonID:          int64(timestamp.SeasonID),
+									},
+								}
+								pendingAwards = append(pendingAwards, pAchievement)
+							}
+							if recruit.Country == "North Korea" && recruitTeamProfile.IsUserTeam {
+								pAchievement := PendingAchievement{
+									username: recruitTeamProfile.Recruiter,
+									award: fb.AchievementAward{
+										AchievementTypeID: 86,
+										TeamID:            int64(recruitTeamProfile.TeamID),
+										SeasonID:          int64(timestamp.SeasonID),
+									},
+								}
+								pendingAwards = append(pendingAwards, pAchievement)
+							}
+							if recruit.Country == "Antarctica" && recruitTeamProfile.IsUserTeam {
+								pAchievement := PendingAchievement{
+									username: recruitTeamProfile.Recruiter,
+									award: fb.AchievementAward{
+										AchievementTypeID: 87,
+										TeamID:            int64(recruitTeamProfile.TeamID),
+										SeasonID:          int64(timestamp.SeasonID),
+									},
+								}
+								pendingAwards = append(pendingAwards, pAchievement)
+							}
 						}
 
 						for i := 0; i < len(recruitProfiles); i++ {
@@ -270,6 +307,14 @@ func SyncRecruiting() {
 	// Create a recruiting sync forum thread (best-effort).
 	season, week, labels := timestamp.Season, timestamp.CollegeWeek, signingLabels
 	go CreateRecruitingSyncForumThread(season, week, labels)
+
+	awardCtx := context.Background()
+	achievementCtx, cancelAchievements := context.WithTimeout(awardCtx, 30*time.Second)
+	err := AwardPendingAchievements(achievementCtx, pendingAwards, make(map[string]string))
+	cancelAchievements()
+	if err != nil {
+		log.Printf("RecruitingSyncManager: failed to award achievements: %v", err)
+	}
 
 	repository.SaveTimeStamp(timestamp, db)
 }

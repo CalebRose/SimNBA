@@ -137,6 +137,15 @@ func UpdateStandings(ts structs.Timestamp, MatchType string) {
 
 			repository.SaveCollegeStandingsRecord(awayStandings, db)
 
+			if !ts.IsPreseason {
+				standingsByTeam := map[uint][]structs.CollegeStandings{
+					HomeID: {homeStandings},
+					AwayID: {awayStandings},
+				}
+				awards, err := collegeGameAchievements(game, ts.Season, game.SeasonID, standingsByTeam, teamMap)
+				rewardAchievements("college game "+strconv.Itoa(int(game.ID)), awards, err)
+			}
+
 			if game.NextGameID > 0 {
 
 				nextGameID := strconv.Itoa(int(game.NextGameID))
@@ -353,7 +362,20 @@ func UpdateStandings(ts structs.Timestamp, MatchType string) {
 					} else {
 					}
 				}
-				db.Save(&series)
+				if err := db.Save(&series).Error; err != nil {
+					log.Printf("could not save NBA series %d: %v", series.ID, err)
+				} else if series.IsTheFinals && !series.IsInternational && series.SeriesComplete &&
+					series.HomeTeamWin != series.AwayTeamWin {
+					championID := series.AwayTeamID
+					if series.HomeTeamWin {
+						championID = series.HomeTeamID
+					}
+					if champion, ok := nbaTeamMap[championID]; ok {
+						rewardAchievements("NBA championship", professionalChampionAchievements(champion, ts.SeasonID, ts.Season), nil)
+					} else {
+						log.Printf("achievement: NBA champion team %d not found", championID)
+					}
+				}
 			}
 		}
 

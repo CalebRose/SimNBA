@@ -95,3 +95,7 @@ func RunStandings(w http.ResponseWriter, r *http.Request) {
 	managers.GenerateCollegeStandings()
 	managers.GenerateNBAStandings()
 }
+
+func BackfillAchievements(w http.ResponseWriter, r *http.Request) {
+	managers.ImportPreviousAchievementsForAllUsers()
+}

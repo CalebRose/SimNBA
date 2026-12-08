@@ -198,6 +198,7 @@ func handleRequests() http.Handler {
 	// apiRouter.HandleFunc("/migrate/remaining/croots", controller.MigrateRecruits).Methods("GET")
 	// apiRouter.HandleFunc("/migrate/missing/croots", controller.MigrateMissingRecruits).Methods("GET")
 	// apiRouter.HandleFunc("/import/team/profile/attributes", controller.UpdateTeamProfileAffinities).Methods("GET")
+	apiRouter.HandleFunc("/backfill/achievements", controller.BackfillAchievements).Methods("GET")
 
 	// International Super League
 	// apiRouter.HandleFunc("/import/isl/scoutingdept", controller.ImportISLScouting).Methods("GET")

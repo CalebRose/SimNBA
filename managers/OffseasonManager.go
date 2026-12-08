@@ -2,6 +2,7 @@ package managers
 
 import (
 	"math"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -265,5 +266,28 @@ func UpdateTeamProfileAffinities() {
 		affinities.ConferencePrestige = uint8(conferencePrestige)
 		teamProfile.UpdateTeamProfileAffinities(affinities)
 		repository.SaveTeamRecruitingProfileRecord(teamProfile, db)
+	}
+}
+
+func HandleTeamRecruitingProfileReset() {
+	db := dbprovider.GetInstance().GetDB()
+
+	profiles := repository.FindTeamRecruitingProfileRecords(repository.TeamRecruitingProfileClauses{})
+
+	// sort team profiles by composite score
+	sort.Slice(profiles, func(i, j int) bool {
+		return profiles[i].CompositeScore > profiles[j].CompositeScore
+	})
+
+	for idx, tp := range profiles {
+		tp.AssignHistoricRank(idx + 1)
+		tp.ResetWeeklyPoints(50)
+		tp.ResetScholarshipCount()
+		tp.ResetSpentPoints()
+		tp.WeeklyScoutingPoints = 100
+		tp.ResetStarCount()
+		tp.ResetScores()
+		tp.RecruitClassSize = 7
+		repository.SaveTeamRecruitingProfileRecord(tp, db)
 	}
 }

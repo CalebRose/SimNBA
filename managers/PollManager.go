@@ -1,10 +1,12 @@
 package managers
 
 import (
+	"log"
 	"sort"
 	"strconv"
 
 	"github.com/CalebRose/SimNBA/dbprovider"
+	fb "github.com/CalebRose/SimNBA/firebase"
 	"github.com/CalebRose/SimNBA/structs"
 )
 
@@ -145,7 +147,21 @@ func SyncCollegePollSubmissionForCurrentWeek(week, weekID, seasonID uint) {
 		}
 	}
 
-	db.Create(&officialPoll)
+	if err := db.Create(&officialPoll).Error; err != nil {
+		log.Printf("could not save college poll: %v", err)
+		return
+	}
+	for _, team := range allCollegeTeams {
+		if team.ID == officialPoll.Rank1ID && team.IsUserCoached {
+			username := humanAchievementUsername(team.Coach)
+			if username != "" {
+				rewardAchievements("college poll", []PendingAchievement{{username: username, award: fb.AchievementAward{
+					AchievementTypeID: 66, TeamID: int64(team.ID), SeasonID: int64(seasonID),
+				}}}, nil)
+			}
+			break
+		}
+	}
 }
 
 func CreatePoll(dto structs.CollegePollSubmission) structs.CollegePollSubmission {

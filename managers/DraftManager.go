@@ -120,7 +120,15 @@ func ConductDraftLottery() {
 
 	for _, pick := range draftPicks {
 		fmt.Println("Pick " + strconv.Itoa(int(pick.DraftNumber)) + ": " + pick.OriginalTeam)
-		db.Save(&pick)
+		if err := db.Save(&pick).Error; err != nil {
+			log.Printf("could not save draft pick %d: %v", pick.ID, err)
+			continue
+		}
+		if pick.ID != 0 && pick.DraftNumber == 1 && pick.DraftRound == 1 {
+			var team structs.NBATeam
+			err := db.First(&team, pick.TeamID).Error
+			rewardAchievements("NBA draft lottery", lotteryWinnerAchievements(pick, team), err)
+		}
 	}
 
 	// Create a draft lottery forum thread (best-effort).
@@ -797,6 +805,21 @@ func ExportDraftedPlayers(picks []structs.DraftPick) bool {
 		}
 
 		repository.CreateProfessionalContractRecord(contract, db)
+		if pick.DraftRound == 1 && pick.DraftNumber >= 1 && pick.DraftNumber <= 10 &&
+			pick.DrafteeID != 0 && draftee.ID == pick.DrafteeID && !draftee.IsInternational && draftee.CollegeID != 0 {
+			var standing structs.CollegeStandings
+			var err error
+			if pick.SeasonID <= 1 {
+				err = fmt.Errorf("invalid draft season %d", pick.SeasonID)
+			} else {
+				err = db.Where("season_id = ? AND team_id = ?", pick.SeasonID-1, draftee.CollegeID).First(&standing).Error
+			}
+			var awards []PendingAchievement
+			if err == nil {
+				awards, err = draftDevelopmentAchievements(pick, draftee, standing)
+			}
+			rewardAchievements("college draft development pick "+strconv.Itoa(int(pick.ID)), awards, err)
+		}
 	}
 
 	draftablePlayers := GetAllNBADraftees()

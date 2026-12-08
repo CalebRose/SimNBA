@@ -1365,3 +1365,12 @@ func GenerateSpecialty(pos, arch, attr string) bool {
 	}
 	return false
 }
+
+func Contains(slice []uint, item uint) bool {
+	for _, v := range slice {
+		if v == item {
+			return true
+		}
+	}
+	return false
+}

@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	"github.com/CalebRose/SimNBA/dbprovider"
+	fb "github.com/CalebRose/SimNBA/firebase"
 	"github.com/CalebRose/SimNBA/repository"
 	"github.com/CalebRose/SimNBA/structs"
 	"github.com/CalebRose/SimNBA/util"
@@ -371,24 +372,25 @@ func SendScholarshipToRecruit(updateRecruitPointsDto structs.UpdateRecruitPoints
 
 	recruitingProfile := GetOnlyTeamRecruitingProfileByTeamID(strconv.Itoa(updateRecruitPointsDto.ProfileId))
 
-	if recruitingProfile.ScholarshipsAvailable == 0 {
-		log.Fatalf("%s", "\nTeamId: "+strconv.Itoa(updateRecruitPointsDto.ProfileId)+" does not have any availabe scholarships")
-	}
-
 	crootProfile := GetPlayerRecruitProfileByPlayerId(
 		strconv.Itoa(updateRecruitPointsDto.PlayerId),
 		strconv.Itoa(updateRecruitPointsDto.ProfileId),
 	)
 
+	if !crootProfile.Scholarship && !crootProfile.ScholarshipRevoked && recruitingProfile.ScholarshipsAvailable == 0 {
+		log.Fatalf("%s", "\nTeamId: "+strconv.Itoa(updateRecruitPointsDto.ProfileId)+" does not have any availabe scholarships")
+	}
+	previouslyOffered := crootProfile.Scholarship
 	crootProfile.ToggleScholarship(updateRecruitPointsDto.RewardScholarship, updateRecruitPointsDto.RevokeScholarship)
-	if crootProfile.Scholarship {
+	if !previouslyOffered && crootProfile.Scholarship {
 		recruitingProfile.SubtractScholarshipsAvailable()
-	} else {
+	} else if previouslyOffered && !crootProfile.Scholarship {
 		recruitingProfile.ReallocateScholarship()
 	}
 
 	repository.SaveRecruitProfileRecord(crootProfile, db)
 	repository.SaveTeamRecruitingProfileRecord(recruitingProfile, db)
+	rewardScholarshipRevocation(db, recruitingProfile.TeamID, previouslyOffered, crootProfile)
 	return crootProfile, recruitingProfile
 }
 
@@ -397,24 +399,25 @@ func SendScholarshipToRecruitV2(updateRecruitPointsDto structs.UpdateRecruitPoin
 
 	recruitingProfile := GetOnlyTeamRecruitingProfileByTeamID(strconv.Itoa(updateRecruitPointsDto.ProfileID))
 
-	if updateRecruitPointsDto.RewardScholarship && recruitingProfile.ScholarshipsAvailable == 0 {
-		log.Fatalf("%s", "\nTeamId: "+strconv.Itoa(updateRecruitPointsDto.ProfileID)+" does not have any availabe scholarships")
-	}
-
 	crootProfile := GetPlayerRecruitProfileByPlayerId(
 		strconv.Itoa(updateRecruitPointsDto.RecruitID),
 		strconv.Itoa(updateRecruitPointsDto.ProfileID),
 	)
 
+	if !crootProfile.Scholarship && !crootProfile.ScholarshipRevoked && recruitingProfile.ScholarshipsAvailable == 0 {
+		log.Fatalf("%s", "\nTeamId: "+strconv.Itoa(updateRecruitPointsDto.ProfileID)+" does not have any availabe scholarships")
+	}
+	previouslyOffered := crootProfile.Scholarship
 	crootProfile.ToggleScholarship(updateRecruitPointsDto.RewardScholarship, updateRecruitPointsDto.RevokeScholarship)
-	if crootProfile.Scholarship {
+	if !previouslyOffered && crootProfile.Scholarship {
 		recruitingProfile.SubtractScholarshipsAvailable()
-	} else {
+	} else if previouslyOffered && !crootProfile.Scholarship {
 		recruitingProfile.ReallocateScholarship()
 	}
 
 	repository.SaveRecruitProfileRecord(crootProfile, db)
 	repository.SaveTeamRecruitingProfileRecord(recruitingProfile, db)
+	rewardScholarshipRevocation(db, recruitingProfile.TeamID, previouslyOffered, crootProfile)
 	return crootProfile, recruitingProfile
 }
 
@@ -428,7 +431,7 @@ func RevokeScholarshipFromRecruit(updateRecruitPointsDto structs.UpdateRecruitPo
 		strconv.Itoa(updateRecruitPointsDto.ProfileId),
 	)
 
-	if recruitingPointsProfile.Scholarship {
+	if !recruitingPointsProfile.Scholarship {
 		fmt.Printf("%s", "\nCannot revoke an inexistant scholarship from Recruit "+strconv.Itoa(int(recruitingPointsProfile.RecruitID)))
 		return recruitingPointsProfile, recruitingProfile
 	}
@@ -438,8 +441,22 @@ func RevokeScholarshipFromRecruit(updateRecruitPointsDto structs.UpdateRecruitPo
 
 	repository.SaveRecruitProfileRecord(recruitingPointsProfile, db)
 	repository.SaveTeamRecruitingProfileRecord(recruitingProfile, db)
+	rewardScholarshipRevocation(db, recruitingProfile.TeamID, true, recruitingPointsProfile)
 
 	return recruitingPointsProfile, recruitingProfile
+}
+
+func rewardScholarshipRevocation(db *gorm.DB, teamID uint, previouslyOffered bool, profile structs.RecruitPlayerProfile) {
+	if !previouslyOffered || profile.Scholarship || !profile.ScholarshipRevoked {
+		return
+	}
+	if teamID == 0 {
+		log.Printf("achievement: scholarship revocation: missing team for recruit profile %d", profile.ID)
+		return
+	}
+	var team structs.Team
+	err := db.First(&team, teamID).Error
+	rewardAchievements("scholarship revocation", scholarshipRevocationAchievements(team, previouslyOffered, profile), err)
 }
 
 func RemoveRecruitFromBoard(updateRecruitPointsDto structs.UpdateRecruitPointsDto) structs.RecruitPlayerProfile {
@@ -713,6 +730,12 @@ func CreateCustomCroot(dto structs.CustomRecruitDTO) structs.Recruit {
 	repository.CreateFaceRecordsBatch(db, []structs.FaceData{face}, 1)
 
 	CreateCustomCrootForumThread(recruit.ID, dto)
+
+	if username := humanAchievementUsername(dto.CustomCrootFor); username != "" {
+		rewardAchievements("custom recruit", []PendingAchievement{{username: username, award: fb.AchievementAward{
+			AchievementTypeID: 94,
+		}}}, nil)
+	}
 
 	return recruit
 }

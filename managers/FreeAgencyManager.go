@@ -448,6 +448,9 @@ func SignFreeAgent(offer structs.NBAContractOffer, FreeAgent structs.NBAPlayer, 
 
 	db.Create(&Contract)
 	repository.SaveProfessionalPlayerRecord(FreeAgent, db)
+	if FreeAgent.IsSuperMaxQualified {
+		rewardProfessionalContract("supermax signing "+strconv.Itoa(int(FreeAgent.ID)), supermaxContractAchievements(NBATeam, ts.SeasonID, FreeAgent))
+	}
 
 	// News Log
 	message := "FA " + FreeAgent.Position + " " + FreeAgent.FirstName + " " + FreeAgent.LastName + " has signed with the " + NBATeam.Team + " " + NBATeam.Nickname + " with a contract worth approximately $" + strconv.Itoa(int(Contract.TotalRemaining)) + " Million Dollars."
@@ -603,6 +606,7 @@ func RunExtensionsAlgorithm() {
 						db.Save(&player)
 					} else {
 						e.AcceptOffer()
+						rewardProfessionalContract("supermax extension "+strconv.Itoa(int(player.ID)), supermaxContractAchievements(team, ts.SeasonID, player))
 						message = player.Position + " " + player.FirstName + " " + player.LastName + " has accepted an extension offer from " + e.Team + " worth approximately $" + strconv.Itoa(int(e.ContractValue)) + " Million Dollars."
 						CreateNewsLog("NBA", message, "Free Agency", int(e.TeamID), ts)
 						db.Save(&team)

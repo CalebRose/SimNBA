@@ -56,6 +56,12 @@ func SyncToNextWeek() {
 
 	ts.SyncToNextWeek()
 
+	if ts.CollegeWeek == 16 && !ts.CollegeSeasonOver {
+		if err := awardCompletedCollegeSeasonAchievements(db, ts.SeasonID); err != nil {
+			log.Printf("achievement: completed college seasons: %v", err)
+		}
+	}
+
 	UpdateCollegeRankings(ts)
 
 	if ts.CollegeWeek > 0 && ts.CollegeWeek < 21 && !ts.CollegeSeasonOver {

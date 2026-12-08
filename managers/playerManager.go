@@ -1235,6 +1235,11 @@ func CutNBAPlayer(playerID string) {
 
 	player := GetNBAPlayerRecord(playerID)
 	fromTeamID := player.TeamID
+	if fromTeamID > 0 && fromTeamID <= 32 {
+		team := GetNBATeamByTeamID(strconv.Itoa(int(fromTeamID)))
+		contract := GetNBAContractsByPlayerID(playerID)
+		rewardProfessionalContract("cut player "+playerID, cutContractAchievements(team, GetTimestamp().SeasonID, contract))
+	}
 
 	player.WaivePlayer()
 

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/CalebRose/SimNBA/config"
+	"github.com/CalebRose/SimNBA/structs"
 	_ "github.com/jinzhu/gorm/dialects/mysql"
 	"golang.org/x/crypto/ssh"
 	"gorm.io/driver/mysql"
@@ -68,7 +69,7 @@ func (p *Provider) InitDatabase() bool {
 	// db.AutoMigrate(&structs.TeamRecruitingProfile{})
 	// db.AutoMigrate(&structs.CollegeWeek{})
 	// db.AutoMigrate(&structs.CollegeConference{})
-	// db.AutoMigrate(&structs.CollegeStandings{})
+	db.AutoMigrate(&structs.CollegeStandings{})
 	// db.AutoMigrate(&structs.Gameplan{})
 	// db.AutoMigrate(&structs.CollegeLineup{})
 	// db.AutoMigrate(&structs.TeamStats{})
@@ -101,7 +102,7 @@ func (p *Provider) InitDatabase() bool {
 	// db.AutoMigrate(&structs.NBAPlayerStats{})
 	// db.AutoMigrate(&structs.NBAPlayerSeasonStats{})
 	// db.AutoMigrate(&structs.NBAPlayByPlay{})
-	// db.AutoMigrate(&structs.NBAStandings{})
+	db.AutoMigrate(&structs.NBAStandings{})
 	// db.AutoMigrate(&structs.NBATeam{})
 	// db.AutoMigrate(&structs.NBATeamStats{})
 	// db.AutoMigrate(&structs.NBATeamSeasonStats{})

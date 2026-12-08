@@ -56,6 +56,11 @@ type TeamRecruitingProfile struct {
 	DefensiveScheme         string
 	Recruiter               string
 	CaughtCheating          bool
+	Y1Rank                  uint16
+	Y2Rank                  uint16
+	Y3Rank                  uint16
+	Y4Rank                  uint16
+	Y5Rank                  uint16
 	Recruits                []RecruitPlayerProfile `gorm:"foreignKey:ProfileID"`
 	ProfileAttributes
 }
@@ -231,4 +236,26 @@ func (r *TeamRecruitingProfile) AdjustPortalReputation(points int) {
 
 func (r *TeamRecruitingProfile) UpdateTeamProfileAffinities(profile ProfileAttributes) {
 	r.ProfileAttributes = profile
+}
+
+func (r *TeamRecruitingProfile) AssignHistoricRank(rank int) {
+	r.Y5Rank = r.Y4Rank
+	r.Y4Rank = r.Y3Rank
+	r.Y3Rank = r.Y2Rank
+	r.Y2Rank = r.Y1Rank
+	r.Y1Rank = uint16(rank)
+}
+
+func (r *TeamRecruitingProfile) ResetStarCount() {
+	r.ThreeStars = 0
+	r.FourStars = 0
+	r.FiveStars = 0
+}
+
+func (r *TeamRecruitingProfile) ResetScores() {
+	r.CompositeScore = 0
+	r.ESPNScore = 0
+	r.Rank247Score = 0
+	r.RivalsScore = 0
+	r.TotalCommitments = 0
 }

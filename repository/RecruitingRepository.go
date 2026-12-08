@@ -91,6 +91,38 @@ func FindRecruitPlayerProfileRecords(clauses RecruitProfileClauses) []structs.Re
 	return croots
 }
 
+func FindTeamRecruitingProfileRecords(clauses TeamRecruitingProfileClauses) []structs.TeamRecruitingProfile {
+	db := dbprovider.GetInstance().GetDB()
+
+	var profile []structs.TeamRecruitingProfile
+
+	query := db.Model(&profile)
+
+	if clauses.IncludeRecruits {
+		query = query.Preload("Recruits")
+	}
+
+	if clauses.IncludeRecruitProfiles {
+		query = query.Preload("Recruits.Recruit.RecruitProfiles", func(db *gorm.DB) *gorm.DB {
+			return db.Order("total_points DESC").Where("total_points > 0")
+		})
+	}
+
+	if len(clauses.TeamID) > 0 {
+		query = query.Where("team_id = ?", clauses.TeamID)
+	}
+
+	if clauses.OrderByPoints {
+		query = query.Order("total_points DESC")
+	}
+
+	if err := query.First(&profile).Error; err != nil {
+		return []structs.TeamRecruitingProfile{}
+	}
+
+	return profile
+}
+
 func FindTeamRecruitingProfileRecord(clauses TeamRecruitingProfileClauses) structs.TeamRecruitingProfile {
 	db := dbprovider.GetInstance().GetDB()
 

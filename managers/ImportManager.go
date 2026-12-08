@@ -2,6 +2,7 @@ package managers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"math/rand"
@@ -1930,4 +1931,96 @@ func getDefensiveSystem(systemEnum string) uint8 {
 	default:
 		return 0 // Unknown Defense
 	}
+}
+
+// ImportPreviousAchievementsForAllUsers backfills supported achievements from
+// prior-season games and standings.
+func ImportPreviousAchievementsForAllUsers() error {
+	db := dbprovider.GetInstance().GetDB()
+
+	teams := GetAllActiveCollegeTeams()
+	collegeTeamMap := MakeCollegeTeamMap(teams)
+	var ts structs.Timestamp
+	if err := db.First(&ts).Error; err != nil {
+		return fmt.Errorf("load timestamp for achievement backfill: %w", err)
+	}
+	var standings []structs.CollegeStandings
+	if err := db.Where("season_id < ?", ts.SeasonID).Find(&standings).Error; err != nil {
+		return fmt.Errorf("load standings for achievement backfill: %w", err)
+	}
+	standingsMapByTeamID := make(map[uint][]structs.CollegeStandings)
+	for _, standing := range standings {
+		standingsMapByTeamID[standing.TeamID] = append(standingsMapByTeamID[standing.TeamID], standing)
+	}
+	seasons := make(map[uint]int)
+	for _, standing := range standings {
+		if standing.Season > 0 {
+			if previous, ok := seasons[standing.SeasonID]; ok && previous != standing.Season {
+				return fmt.Errorf("conflicting years for season %d", standing.SeasonID)
+			}
+			seasons[standing.SeasonID] = standing.Season
+		}
+	}
+	var games []structs.Match
+	if err := db.Where("season_id < ? AND game_complete = ? AND week > ?", ts.SeasonID, true, 0).Find(&games).Error; err != nil {
+		return fmt.Errorf("load games for achievement backfill: %w", err)
+	}
+	if err := BackfillCollegeTournamentChampions(db, games); err != nil {
+		return fmt.Errorf("backfill college tournament champions: %w", err)
+	}
+
+	uids := make(map[string]string)
+	var errs []error
+	if ts.SeasonID > 1 {
+		if err := awardCompletedCollegeSeasonAchievements(db, ts.SeasonID-1); err != nil {
+			errs = append(errs, fmt.Errorf("college season achievements: %w", err))
+		}
+		if err := awardHistoricalCollegeRebuilders(standings, games); err != nil {
+			errs = append(errs, fmt.Errorf("historical college rebuilder: %w", err))
+		}
+		if err := awardHistoricalProfessionalJourneyman(db, ts.SeasonID-1); err != nil {
+			errs = append(errs, fmt.Errorf("historical professional journeyman: %w", err))
+		}
+	}
+	for seasonID := range seasons {
+		champions, err := BackfillRegularConferenceChampions(db, seasonID)
+		if err == nil {
+			err = awardRegularConferenceChampions(db, champions)
+		}
+		if err != nil {
+			errs = append(errs, fmt.Errorf("regular-season champions for season %d: %w", seasonID, err))
+		}
+	}
+	for _, team := range teams {
+		awards, err := collegeTeamAchievements(team, ts.SeasonID)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("college team %d: %w", team.ID, err))
+			continue
+		}
+		if len(awards) == 0 {
+			continue
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		err = AwardPendingAchievements(ctx, awards, uids)
+		cancel()
+		if err != nil {
+			errs = append(errs, fmt.Errorf("college team %d: %w", team.ID, err))
+		}
+	}
+	for _, game := range games {
+		if !game.GameComplete {
+			continue
+		}
+		awards, err := collegeGameAchievements(game, seasons[game.SeasonID], game.SeasonID, standingsMapByTeamID, collegeTeamMap)
+		if err == nil && len(awards) > 0 {
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			err = AwardPendingAchievements(ctx, awards, uids)
+			cancel()
+		}
+		if err != nil {
+			errs = append(errs, fmt.Errorf("college game %d: %w", game.ID, err))
+		}
+	}
+
+	return errors.Join(errs...)
 }
