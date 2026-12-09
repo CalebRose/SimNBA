@@ -132,7 +132,7 @@ func GetAllUnsignedRecruits() []structs.Recruit {
 
 	var croots []structs.Recruit
 
-	db.Order("stars DESC").Order("overall DESC").Where("is_signed = ?", false).Find(&croots)
+	db.Where("is_signed = ?", false).Find(&croots)
 
 	return croots
 }

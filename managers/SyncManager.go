@@ -251,7 +251,7 @@ func SyncRecruiting() {
 									err := db.Save(&tp).Error
 									if err != nil {
 										fmt.Println(err.Error())
-										log.Fatalf("Could not sync recruiting profile.")
+										log.Println("Could not sync recruiting profile.")
 									}
 
 									fmt.Println("Reallocated Scholarship to " + tp.TeamAbbr)
