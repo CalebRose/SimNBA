@@ -47,6 +47,7 @@ type MatchResultsPlayer struct {
 	Blocks             int
 	Turnovers          int
 	Fouls              int
+	Exhaustion         *float64
 }
 
 type ByPlayedMinutes []MatchResultsPlayer

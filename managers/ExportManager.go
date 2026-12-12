@@ -829,7 +829,7 @@ func ExportCollegePlayerWeeklyStats(w http.ResponseWriter, league, seasonID, wee
 		"FieldGoalAttempts", "FG Percent", "3PtsMade", "3PtAttempts", "3Pt Percent",
 		"Free Throws Made", "FT Attempts", "FT Percent", "Offensive Rebounds",
 		"Defensive Rebounds", "Assists", "Steals", "Blocks", "Turnovers",
-		"Fouls",
+		"Fouls", "Exhaustion",
 	}
 
 	err := writer.Write(HeaderRow)
@@ -997,7 +997,7 @@ func ExportNBAPlayerWeeklyStats(w http.ResponseWriter, league, seasonID, weekID,
 		"FieldGoalAttempts", "FG Percent", "3PtsMade", "3PtAttempts", "3Pt Percent",
 		"Free Throws Made", "FT Attempts", "FT Percent", "Offensive Rebounds",
 		"Defensive Rebounds", "Assists", "Steals", "Blocks", "Turnovers",
-		"Fouls",
+		"Fouls", "Exhaustion",
 	}
 
 	err := writer.Write(HeaderRow)
@@ -1255,6 +1255,7 @@ func getCollegePlayerWeeklyRow(matchType string, player structs.CollegePlayerRes
 		strconv.Itoa(int(stats.Blocks)),
 		strconv.Itoa(int(stats.Turnovers)),
 		strconv.Itoa(int(stats.Fouls)),
+		exhaustionCell(stats.Exhaustion),
 	}
 }
 
@@ -1334,5 +1335,14 @@ func getNBAPlayerWeeklyRow(matchType string, player structs.NBAPlayerResponse, s
 		strconv.Itoa(int(stats.Blocks)),
 		strconv.Itoa(int(stats.Turnovers)),
 		strconv.Itoa(int(stats.Fouls)),
+		exhaustionCell(stats.Exhaustion),
 	}
+}
+
+// exhaustionCell formats the end-of-game exhaustion for CSV exports. Blank for games played before it was recorded.
+func exhaustionCell(exhaustion *float64) string {
+	if exhaustion == nil {
+		return ""
+	}
+	return strconv.FormatFloat(*exhaustion, 'f', 1, 64)
 }

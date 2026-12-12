@@ -220,6 +220,7 @@ func GetCollegePlayersWithMatchStatsByTeamId(homeTeamID, awayTeamID uint, matchI
 			Blocks:             s.Blocks,
 			Turnovers:          s.Turnovers,
 			Fouls:              s.Fouls,
+			Exhaustion:         s.Exhaustion,
 		}
 
 		matchRows = append(matchRows, row)
@@ -269,6 +270,7 @@ func GetCollegePlayersWithMatchStatsByTeamId(homeTeamID, awayTeamID uint, matchI
 			Blocks:             s.Blocks,
 			Turnovers:          s.Turnovers,
 			Fouls:              s.Fouls,
+			Exhaustion:         s.Exhaustion,
 		}
 
 		matchRows = append(matchRows, row)
@@ -342,6 +344,7 @@ func GetNBAPlayersWithMatchStatsByTeamId(homeTeamID, awayTeamID uint, matchID st
 			Blocks:             s.Blocks,
 			Turnovers:          s.Turnovers,
 			Fouls:              s.Fouls,
+			Exhaustion:         s.Exhaustion,
 		}
 
 		matchRows = append(matchRows, row)
@@ -391,6 +394,7 @@ func GetNBAPlayersWithMatchStatsByTeamId(homeTeamID, awayTeamID uint, matchID st
 			Blocks:             s.Blocks,
 			Turnovers:          s.Turnovers,
 			Fouls:              s.Fouls,
+			Exhaustion:         s.Exhaustion,
 		}
 
 		matchRows = append(matchRows, row)
