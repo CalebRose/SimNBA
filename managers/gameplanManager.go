@@ -113,6 +113,13 @@ func nbaLineupHasChanged(old, updated structs.NBALineup) bool {
 func UpdateGameplan(updateGameplanDto structs.UpdateGameplanDto) structs.UpdateGameplanDto {
 	db := dbprovider.GetInstance().GetDB()
 	teamID := strconv.Itoa(updateGameplanDto.TeamID)
+
+	team := GetTeamByTeamID(teamID)
+	ctx := context.Background()
+	if err := RewardAchievement(ctx, team.Coach, 281); err != nil {
+		log.Printf("RequestsManager: failed to award new coach achievement: %v", err)
+	}
+
 	incomingLineups := updateGameplanDto.CollegeLineups
 
 	// Build a map of incoming lineups keyed by record ID

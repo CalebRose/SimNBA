@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/CalebRose/SimNBA/firebase"
 	fbsvc "github.com/CalebRose/SimNBA/firebase"
 	"github.com/CalebRose/SimNBA/structs"
 )
@@ -1047,4 +1048,14 @@ func CreateCustomCrootForumThread(recruitID uint, dto structs.CustomRecruitDTO) 
 		return
 	}
 	log.Printf("ForumManager: created custom croot thread %s for recruit %d", thread.ID, recruitID)
+}
+
+func RewardAchievement(ctx context.Context, username string, achievementTypeID int64) error {
+	uid, err := firebase.ResolveAchievementRecipient(ctx, username)
+	if err != nil {
+		return err
+	}
+	return firebase.AwardAchievement(ctx, firebase.AchievementAward{
+		UserID: uid, AchievementTypeID: achievementTypeID,
+	})
 }
