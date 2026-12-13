@@ -427,6 +427,7 @@ type NBAPlayerStats struct {
 	Turnovers          int
 	Fouls              int
 	FouledOut          bool
+	Exhaustion         *float64 // End-of-game exhaustion percent, can exceed 100. Nil for games played before it was recorded
 	IsInjured          bool
 	InjuryName         string
 	InjuryType         string

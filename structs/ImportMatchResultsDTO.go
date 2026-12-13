@@ -109,6 +109,7 @@ type PlayerStatsDTO struct {
 	Turnovers          int
 	Fouls              int
 	FouledOut          bool
+	Exhaustion         *float64 // End-of-game exhaustion percent, can exceed 100. Nil if the sim did not send it
 	IsInjured          bool
 	InjuryName         string
 	InjuryType         string
