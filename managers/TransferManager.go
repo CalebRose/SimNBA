@@ -440,6 +440,7 @@ func EnterTheTransferPortal() {
 			if promise.ID == 0 {
 				p.WillTransfer()
 				db.Save(&p)
+				removeDepartedCollegePlayerFromLineups(db, t.ID, p.ID)
 				continue
 			}
 			// 1-100
@@ -462,6 +463,7 @@ func EnterTheTransferPortal() {
 				CreateNewsLog("CBB", message, "Transfer Portal", int(p.PreviousTeamID), ts)
 
 				repository.SaveCollegePlayerRecord(p, db)
+				removeDepartedCollegePlayerFromLineups(db, t.ID, p.ID)
 				repository.DeleteCollegePromise(promise, db, false)
 				continue
 			}
@@ -1306,8 +1308,10 @@ func SyncPromises() {
 		repository.SaveTeamRecruitingProfileRecord(*team, db)
 		if !promise.IsFullfilled && !isHistoric {
 			message := "Breaking News! " + player.Team + " " + player.FirstName + " " + player.LastName + " will be re-entering the portal after a promise was broken! Promise: " + promise.PromiseType + " | Expected: " + benchMarkStr + " | Result: " + result
+			fromTeamID := player.TeamID
 			player.WillTransfer()
 			repository.SaveCollegePlayerRecord(player, db)
+			removeDepartedCollegePlayerFromLineups(db, fromTeamID, player.ID)
 			CreateNewsLog("CBB", message, "Portal", int(team.TeamID), ts)
 		}
 		repository.DeleteCollegePromise(promise, db, false)

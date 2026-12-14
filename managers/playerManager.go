@@ -1218,6 +1218,7 @@ func CutCBBPlayer(playerID string) {
 	db := dbprovider.GetInstance().GetDB()
 	ts := GetTimestamp()
 	player := GetCollegePlayerByPlayerID(playerID)
+	fromTeamID := player.TeamID
 
 	player.DismissFromTeam()
 
@@ -1232,6 +1233,8 @@ func CutCBBPlayer(playerID string) {
 	CreateNewsLog("CBB", message, "Transfer Portal", int(player.PreviousTeamID), ts)
 
 	db.Save(&player)
+
+	removeDepartedCollegePlayerFromLineups(db, fromTeamID, player.ID)
 }
 
 func CutNBAPlayer(playerID string) {
